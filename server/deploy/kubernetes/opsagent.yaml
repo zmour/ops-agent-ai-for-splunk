@@ -1,0 +1,79 @@
+# Ops Agent AI server on Kubernetes (Amazon EKS, Azure AKS, any cluster).
+# 1. Push the image: docker build -t <registry>/ops-agent-ai-server:VERSION . && docker push ...
+# 2. Set the image below, the Splunk URL in the ConfigMap, then create the secret:
+#    kubectl -n opsagent create secret generic opsagent-secrets \
+#      --from-literal=OPSAGENT_SPLUNK_TOKEN=... --from-literal=OPSAGENT_INGEST_TOKEN=...
+# 3. kubectl apply -f opsagent.yaml   (expose it with your Ingress / load balancer, HTTPS)
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: opsagent
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: opsagent-config
+  namespace: opsagent
+data:
+  OPSAGENT_SPLUNK_URL: "https://your-stack.splunkcloud.com:8089"
+  OPSAGENT_AI_PROVIDER: "ai_toolkit"
+  OPSAGENT_LANGUAGE: "fr"
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: opsagent-data
+  namespace: opsagent
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: opsagent
+  namespace: opsagent
+spec:
+  replicas: 1  # sessions and the investigation queue live in one process
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {app: opsagent}
+  template:
+    metadata:
+      labels: {app: opsagent}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+      containers:
+        - name: opsagent
+          image: REGISTRY/ops-agent-ai-server:VERSION
+          ports: [{containerPort: 8080}]
+          envFrom:
+            - configMapRef: {name: opsagent-config}
+            - secretRef: {name: opsagent-secrets, optional: true}
+          volumeMounts: [{name: data, mountPath: /data}]
+          readinessProbe: {httpGet: {path: /healthz, port: 8080}, periodSeconds: 10}
+          livenessProbe: {httpGet: {path: /healthz, port: 8080}, periodSeconds: 30}
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {memory: 1Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: opsagent-data}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: opsagent
+  namespace: opsagent
+spec:
+  selector: {app: opsagent}
+  ports: [{port: 80, targetPort: 8080}]

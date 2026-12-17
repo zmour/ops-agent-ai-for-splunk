@@ -1,0 +1,38 @@
+{
+  "family": "ops-agent-ai",
+  "requiresCompatibilities": ["FARGATE"],
+  "networkMode": "awsvpc",
+  "cpu": "512",
+  "memory": "1024",
+  "executionRoleArn": "arn:aws:iam::ACCOUNT_ID:role/ecsTaskExecutionRole",
+  "containerDefinitions": [
+    {
+      "name": "opsagent",
+      "image": "ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/ops-agent-ai-server:VERSION",
+      "essential": true,
+      "portMappings": [{"containerPort": 8080, "protocol": "tcp"}],
+      "environment": [
+        {"name": "OPSAGENT_SPLUNK_URL", "value": "https://your-stack.splunkcloud.com:8089"},
+        {"name": "OPSAGENT_AI_PROVIDER", "value": "ai_toolkit"},
+        {"name": "OPSAGENT_LANGUAGE", "value": "fr"}
+      ],
+      "secrets": [
+        {"name": "OPSAGENT_SPLUNK_TOKEN", "valueFrom": "arn:aws:secretsmanager:REGION:ACCOUNT_ID:secret:opsagent:OPSAGENT_SPLUNK_TOKEN::"},
+        {"name": "OPSAGENT_INGEST_TOKEN", "valueFrom": "arn:aws:secretsmanager:REGION:ACCOUNT_ID:secret:opsagent:OPSAGENT_INGEST_TOKEN::"}
+      ],
+      "mountPoints": [{"sourceVolume": "data", "containerPath": "/data"}],
+      "healthCheck": {
+        "command": ["CMD-SHELL", "python -c \"import urllib.request;urllib.request.urlopen('http://127.0.0.1:8080/healthz')\""],
+        "interval": 30, "timeout": 5, "retries": 3
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {"awslogs-group": "/ecs/ops-agent-ai", "awslogs-region": "REGION", "awslogs-stream-prefix": "opsagent",
+                    "awslogs-create-group": "true"}
+      }
+    }
+  ],
+  "volumes": [
+    {"name": "data", "efsVolumeConfiguration": {"fileSystemId": "fs-XXXXXXXX", "transitEncryption": "ENABLED"}}
+  ]
+}

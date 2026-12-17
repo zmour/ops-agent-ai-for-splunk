@@ -1,0 +1,548 @@
+{
+    "pages": {
+        "configuration": {
+            "title": "Configuration",
+            "description": "Optional: with nothing set, the Splunk AI Toolkit default model and Splunk Observability are detected.",
+            "tabs": [
+                {
+                    "name": "account",
+                    "title": "AI Models",
+                    "table": {
+                        "actions": [
+                            "edit",
+                            "delete",
+                            "clone"
+                        ],
+                        "header": [
+                            {
+                                "label": "Name",
+                                "field": "name"
+                            },
+                            {
+                                "label": "Provider",
+                                "field": "provider"
+                            },
+                            {
+                                "label": "Model",
+                                "field": "model"
+                            }
+                        ]
+                    },
+                    "entity": [
+                        {
+                            "type": "text",
+                            "label": "Name",
+                            "field": "name",
+                            "help": "A unique name for this model.",
+                            "required": true,
+                            "validators": [
+                                {
+                                    "type": "regex",
+                                    "errorMsg": "Name must begin with a letter and contain only letters, digits and underscores.",
+                                    "pattern": "^[a-zA-Z]\\w*$"
+                                },
+                                {
+                                    "type": "string",
+                                    "errorMsg": "Length must be between 1 and 100",
+                                    "minLength": 1,
+                                    "maxLength": 100
+                                }
+                            ]
+                        },
+                        {
+                            "type": "singleSelect",
+                            "label": "Provider",
+                            "field": "provider",
+                            "defaultValue": "anthropic",
+                            "required": true,
+                            "help": "Splunk AI Toolkit uses its Connection Management settings (no key here). OpenAI-compatible covers Azure OpenAI, OpenAI, LM Studio, Ollama, vLLM.",
+                            "options": {
+                                "disableSearch": true,
+                                "autoCompleteFields": [
+                                    {
+                                        "value": "ai_toolkit",
+                                        "label": "Splunk AI Toolkit (ai command)"
+                                    },
+                                    {
+                                        "value": "anthropic",
+                                        "label": "Anthropic"
+                                    },
+                                    {
+                                        "value": "bedrock",
+                                        "label": "Amazon Bedrock (API key)"
+                                    },
+                                    {
+                                        "value": "openai_compatible",
+                                        "label": "OpenAI-compatible"
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "type": "text",
+                            "label": "Model",
+                            "field": "model",
+                            "required": true,
+                            "help": "Model ID, e.g. claude-sonnet-5-5 or a Bedrock model ID. Splunk AI Toolkit: empty or 'default' (Toolkit default model), a Connection Management connection name, its model name, or Provider:model."
+                        },
+                        {
+                            "type": "text",
+                            "label": "Base URL",
+                            "field": "base_url",
+                            "required": false,
+                            "help": "Required for OpenAI-compatible (e.g. https://<resource>.openai.azure.com/openai/v1). Optional otherwise.",
+                            "validators": [
+                                {
+                                    "type": "regex",
+                                    "errorMsg": "Must be an https:// URL.",
+                                    "pattern": "^https://\\S+$"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "text",
+                            "label": "API key",
+                            "field": "api_key",
+                            "required": false,
+                            "encrypted": true,
+                            "help": "Stored encrypted. Not needed for Splunk AI Toolkit."
+                        },
+                        {
+                            "type": "text",
+                            "label": "AWS region",
+                            "field": "region",
+                            "required": false,
+                            "defaultValue": "us-east-1",
+                            "help": "Amazon Bedrock only."
+                        }
+                    ]
+                },
+                {
+                    "name": "observability",
+                    "title": "Observability",
+                    "entity": [
+                        {
+                            "type": "checkbox",
+                            "label": "Use the Infrastructure Monitoring add-on",
+                            "field": "use_sim",
+                            "defaultValue": 1,
+                            "help": "When the Splunk Infrastructure Monitoring Add-on (| sim command) is installed, it is detected automatically and used for O11y metrics and detector events, with its own token. Nothing to enter."
+                        },
+                        {
+                            "type": "text",
+                            "label": "Realm",
+                            "field": "realm",
+                            "required": false,
+                            "help": "e.g. us1, eu0. Leave empty to detect it from the token."
+                        },
+                        {
+                            "type": "text",
+                            "label": "Access token",
+                            "field": "access_token",
+                            "required": false,
+                            "encrypted": true,
+                            "help": "Optional read-only API token. Adds APM topology, traces and incidents. Stored encrypted."
+                        }
+                    ]
+                },
+                {
+                    "name": "advanced",
+                    "title": "Add-on Settings",
+                    "entity": [
+                        {
+                            "type": "singleSelect",
+                            "label": "Default AI model",
+                            "field": "default_model",
+                            "required": false,
+                            "help": "Used by every alert. Empty: the first model by name, or the Splunk AI Toolkit default model when no model is configured here.",
+                            "options": {
+                                "referenceName": "account"
+                            }
+                        },
+                        {
+                            "type": "text",
+                            "label": "Generic service account",
+                            "field": "service_account",
+                            "required": false,
+                            "help": "Name of a generic (non-personal) Splunk account whose role can only search the indexes to investigate."
+                        },
+                        {
+                            "type": "text",
+                            "label": "Service account token",
+                            "field": "service_token",
+                            "required": false,
+                            "encrypted": true,
+                            "help": "Splunk authentication token of the generic account. Stored encrypted."
+                        },
+                        {
+                            "type": "text",
+                            "label": "Roles allowed to use it",
+                            "field": "allowed_roles",
+                            "required": false,
+                            "help": "Comma-separated. Alert owners with one of these roles investigate with the generic account; everyone else with their own Splunk access."
+                        },
+                        {
+                            "type": "text",
+                            "label": "Report index",
+                            "field": "report_index",
+                            "defaultValue": "main",
+                            "required": false,
+                            "help": "Every report is also written here (sourcetype opsagent:investigation)."
+                        },
+                        {
+                            "type": "singleSelect",
+                            "label": "Report language",
+                            "field": "language",
+                            "defaultValue": "en",
+                            "required": false,
+                            "options": {
+                                "disableSearch": true,
+                                "autoCompleteFields": [
+                                    {
+                                        "value": "en",
+                                        "label": "English"
+                                    },
+                                    {
+                                        "value": "fr",
+                                        "label": "Français"
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "type": "text",
+                            "label": "Max investigation steps",
+                            "field": "max_steps",
+                            "defaultValue": "8",
+                            "help": "AI calls after the automatic pre-checks, before it must conclude. Default 8.",
+                            "required": false,
+                            "validators": [
+                                {
+                                    "type": "number",
+                                    "range": [
+                                        3,
+                                        30
+                                    ],
+                                    "errorMsg": "Must be a number between 3 and 30."
+                                }
+                            ]
+                        },
+                        {
+                            "type": "text",
+                            "label": "Max duration (seconds)",
+                            "field": "max_seconds",
+                            "defaultValue": "300",
+                            "help": "Whole investigation, pre-checks included. Default 300. Keep below the alert action timeout (10 minutes).",
+                            "required": false,
+                            "validators": [
+                                {
+                                    "type": "number",
+                                    "range": [
+                                        60,
+                                        3000
+                                    ],
+                                    "errorMsg": "Must be a number between 60 and 3000."
+                                }
+                            ]
+                        },
+                        {
+                            "type": "text",
+                            "label": "Max investigations per hour",
+                            "field": "max_per_hour",
+                            "defaultValue": "30",
+                            "help": "Safety cap for noisy alerts; 0 = no cap. Use alert throttling as well.",
+                            "required": false,
+                            "validators": [
+                                {
+                                    "type": "number",
+                                    "range": [
+                                        0,
+                                        10000
+                                    ],
+                                    "errorMsg": "Must be a number between 0 and 10000."
+                                }
+                            ]
+                        },
+                        {
+                            "type": "text",
+                            "label": "Search window (minutes)",
+                            "field": "window_minutes",
+                            "defaultValue": "30",
+                            "help": "Default time range of the searches, before the alert.",
+                            "required": false,
+                            "validators": [
+                                {
+                                    "type": "number",
+                                    "range": [
+                                        5,
+                                        1440
+                                    ],
+                                    "errorMsg": "Must be a number between 5 and 1440."
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "name": "proxy",
+                    "title": "Proxy",
+                    "entity": [
+                        {
+                            "type": "checkbox",
+                            "label": "Enable",
+                            "field": "proxy_enabled"
+                        },
+                        {
+                            "type": "singleSelect",
+                            "label": "Proxy Type",
+                            "required": false,
+                            "options": {
+                                "disableSearch": true,
+                                "autoCompleteFields": [
+                                    {
+                                        "value": "http",
+                                        "label": "http"
+                                    },
+                                    {
+                                        "value": "socks4",
+                                        "label": "socks4"
+                                    },
+                                    {
+                                        "value": "socks5",
+                                        "label": "socks5"
+                                    }
+                                ]
+                            },
+                            "defaultValue": "http",
+                            "field": "proxy_type"
+                        },
+                        {
+                            "type": "text",
+                            "label": "Host",
+                            "field": "proxy_url",
+                            "required": true,
+                            "validators": [
+                                {
+                                    "type": "string",
+                                    "errorMsg": "Max host length is 4096",
+                                    "minLength": 0,
+                                    "maxLength": 4096
+                                },
+                                {
+                                    "type": "regex",
+                                    "errorMsg": "Proxy host must be a hostname or an IP address, without scheme.",
+                                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9.\\-]*$"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "text",
+                            "label": "Port",
+                            "validators": [
+                                {
+                                    "type": "number",
+                                    "range": [
+                                        1,
+                                        65535
+                                    ],
+                                    "isInteger": true
+                                }
+                            ],
+                            "field": "proxy_port",
+                            "required": true
+                        },
+                        {
+                            "type": "text",
+                            "label": "Username",
+                            "validators": [
+                                {
+                                    "type": "string",
+                                    "errorMsg": "Max length of username is 50",
+                                    "minLength": 0,
+                                    "maxLength": 50
+                                }
+                            ],
+                            "field": "proxy_username"
+                        },
+                        {
+                            "type": "text",
+                            "label": "Password",
+                            "validators": [
+                                {
+                                    "type": "string",
+                                    "errorMsg": "Max length of password is 8192",
+                                    "minLength": 0,
+                                    "maxLength": 8192
+                                }
+                            ],
+                            "encrypted": true,
+                            "field": "proxy_password"
+                        },
+                        {
+                            "type": "checkbox",
+                            "label": "DNS resolution",
+                            "field": "proxy_rdns"
+                        }
+                    ]
+                },
+                {
+                    "name": "logging",
+                    "title": "Logging",
+                    "entity": [
+                        {
+                            "type": "singleSelect",
+                            "label": "Log level",
+                            "options": {
+                                "disableSearch": true,
+                                "autoCompleteFields": [
+                                    {
+                                        "value": "DEBUG",
+                                        "label": "DEBUG"
+                                    },
+                                    {
+                                        "value": "INFO",
+                                        "label": "INFO"
+                                    },
+                                    {
+                                        "value": "WARNING",
+                                        "label": "WARNING"
+                                    },
+                                    {
+                                        "value": "ERROR",
+                                        "label": "ERROR"
+                                    },
+                                    {
+                                        "value": "CRITICAL",
+                                        "label": "CRITICAL"
+                                    }
+                                ]
+                            },
+                            "defaultValue": "INFO",
+                            "field": "loglevel",
+                            "required": true,
+                            "validators": [
+                                {
+                                    "type": "regex",
+                                    "errorMsg": "Log level must be one of: DEBUG, INFO, WARNING, ERROR, CRITICAL",
+                                    "pattern": "^DEBUG|INFO|WARNING|ERROR|CRITICAL$"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    },
+    "alerts": [
+        {
+            "name": "ops_agent_ai_teams",
+            "label": "Ops Agent AI → Microsoft Teams",
+            "description": "Investigates the alert with AI and posts the root cause to a Microsoft Teams channel. Several Ops Agent AI actions on one alert share a single investigation.",
+            "iconFileName": "alerticon.png",
+            "customScript": "opsagent_ai_action",
+            "entity": [
+                {
+                    "type": "text",
+                    "label": "Teams webhook URL",
+                    "field": "url",
+                    "required": true,
+                    "help": "Workflows webhook of the channel (Teams > Workflows > 'Post to a channel when a webhook request is received')."
+                }
+            ]
+        },
+        {
+            "name": "ops_agent_ai_email",
+            "label": "Ops Agent AI → E-mail",
+            "description": "Investigates the alert with AI and e-mails the root cause, using Splunk's own e-mail settings. Several Ops Agent AI actions on one alert share a single investigation.",
+            "iconFileName": "alerticon.png",
+            "customScript": "opsagent_ai_action",
+            "entity": [
+                {
+                    "type": "text",
+                    "label": "To",
+                    "field": "to",
+                    "required": true,
+                    "help": "Comma-separated e-mail addresses."
+                },
+                {
+                    "type": "text",
+                    "label": "Cc",
+                    "field": "cc",
+                    "required": false,
+                    "help": "Optional, comma-separated."
+                },
+                {
+                    "type": "text",
+                    "label": "Subject prefix",
+                    "field": "subject_prefix",
+                    "defaultValue": "[Ops Agent]",
+                    "required": false
+                }
+            ]
+        },
+        {
+            "name": "ops_agent_ai_webhook",
+            "label": "Ops Agent AI → Webhook",
+            "description": "Investigates the alert with AI and POSTs the root cause as JSON to an HTTPS endpoint. Several Ops Agent AI actions on one alert share a single investigation.",
+            "iconFileName": "alerticon.png",
+            "customScript": "opsagent_ai_action",
+            "entity": [
+                {
+                    "type": "text",
+                    "label": "URL",
+                    "field": "url",
+                    "required": true,
+                    "help": "HTTPS endpoint that receives the JSON report."
+                }
+            ]
+        },
+        {
+            "name": "ops_agent_ai_slack",
+            "label": "Ops Agent AI → Slack",
+            "description": "Investigates the alert with AI and posts the root cause to Slack. Several Ops Agent AI actions on one alert share a single investigation.",
+            "iconFileName": "alerticon.png",
+            "customScript": "opsagent_ai_action",
+            "entity": [
+                {
+                    "type": "text",
+                    "label": "Slack webhook URL",
+                    "field": "url",
+                    "required": true,
+                    "help": "Incoming webhook URL of the Slack channel."
+                }
+            ]
+        },
+        {
+            "name": "ops_agent_ai_google_chat",
+            "label": "Ops Agent AI → Google Chat",
+            "description": "Investigates the alert with AI and posts the root cause to a Google Chat space. Several Ops Agent AI actions on one alert share a single investigation.",
+            "iconFileName": "alerticon.png",
+            "customScript": "opsagent_ai_action",
+            "entity": [
+                {
+                    "type": "text",
+                    "label": "Space webhook URL",
+                    "field": "url",
+                    "required": true,
+                    "help": "Incoming webhook URL of the Google Chat space."
+                }
+            ]
+        }
+    ],
+    "meta": {
+        "name": "TA-ops_agent_ai_for_splunk",
+        "restRoot": "ta_ops_agent_ai",
+        "version": "1.0.2",
+        "displayName": "Ops Agent AI Investigator for Splunk",
+        "schemaVersion": "0.0.10",
+        "supportedThemes": [
+            "light",
+            "dark"
+        ],
+        "supportedPythonVersion": [
+            "3.9",
+            "3.13"
+        ],
+        "_uccVersion": "6.6.1"
+    }
+}

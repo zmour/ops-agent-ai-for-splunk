@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ops Agent AI Investigator for Splunk</title>
+<link rel="icon" href="appIcon_2x.png">
+<style>
+  :root {
+    --ink:#0f1720; --ink2:#4b5563; --ink3:#6b7280; --line:#e5e7eb; --soft:#f6f7f9; --card:#ffffff;
+    --brand:#5cc05c; --brand-dk:#2f8f3a; --brand-bg:#ecf8ec; --blue:#1f6feb; --amber:#b45309; --amber-bg:#fff7ed;
+    --radius:14px; --shadow:0 1px 2px rgba(16,24,40,.05), 0 8px 24px rgba(16,24,40,.06);
+  }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; background:var(--soft); color:var(--ink); font:16px/1.6 Inter, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  a { color:var(--blue); text-decoration:none; }
+  a:hover { text-decoration:underline; }
+  code { font:13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background:#f1f3f5; border:1px solid var(--line); border-radius:6px; padding:1px 6px; }
+  .wrap { max-width:1120px; margin:0 auto; padding:0 28px; }
+
+  /* top bar */
+  .bar { position:sticky; top:0; z-index:5; background:rgba(255,255,255,.9); backdrop-filter:saturate(180%) blur(10px); border-bottom:1px solid var(--line); }
+  .bar .wrap { display:flex; align-items:center; height:64px; gap:28px; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:700; color:var(--ink); }
+  .brand img { width:32px; height:32px; border-radius:50%; }
+  .bar nav { margin-left:auto; display:flex; gap:22px; font-size:14px; }
+  .bar nav a { color:var(--ink2); }
+  .bar nav a:hover { color:var(--ink); text-decoration:none; }
+  .bar .cta { padding:8px 14px; border-radius:999px; background:var(--ink); color:#fff !important; font-weight:600; }
+
+  /* hero */
+  .hero { background:radial-gradient(1200px 400px at 80% -10%, #dff5df 0%, transparent 60%), radial-gradient(900px 380px at -10% 10%, #e3ecff 0%, transparent 55%), #fff; border-bottom:1px solid var(--line); }
+  .hero .wrap { display:grid; grid-template-columns:1.15fr 1fr; gap:48px; padding-top:72px; padding-bottom:72px; align-items:center; }
+  .eyebrow { display:inline-flex; gap:8px; align-items:center; font-size:13px; font-weight:600; color:var(--brand-dk); background:var(--brand-bg); border:1px solid #cdeccd; padding:4px 12px; border-radius:999px; }
+  h1 { font-size:46px; line-height:1.1; letter-spacing:-.02em; margin:18px 0 16px; }
+  h1 em { font-style:normal; background:linear-gradient(90deg, var(--brand-dk), var(--blue)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .lead { font-size:18px; color:var(--ink2); margin:0 0 30px; max-width:560px; }
+  .btn { display:inline-flex; align-items:center; gap:10px; padding:13px 22px; border-radius:10px; font-weight:600; font-size:15px; }
+  .btn:hover { text-decoration:none; }
+  .btn.primary { background:var(--brand-dk); color:#fff; box-shadow:0 6px 16px rgba(47,143,58,.25); }
+  .btn.primary:hover { background:#287a32; }
+  .btn.ghost { background:#fff; color:var(--ink); border:1px solid var(--line); margin-left:8px; }
+  .btn svg { width:18px; height:18px; }
+  .meta { margin-top:16px; color:var(--ink3); font-size:13px; }
+
+  .report { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden; }
+  .report .head { display:flex; align-items:center; gap:10px; padding:14px 18px; border-bottom:1px solid var(--line); background:#fbfcfd; }
+  .report .head .dot { width:10px; height:10px; border-radius:50%; background:#f59e0b; }
+  .report .head b { font-size:15px; }
+  .report .head span { margin-left:auto; font-size:12px; color:var(--brand-dk); background:var(--brand-bg); padding:2px 10px; border-radius:999px; font-weight:600; }
+  .report dl { margin:0; padding:6px 18px 14px; }
+  .report dt { font-size:12px; font-weight:600; color:var(--ink3); text-transform:uppercase; letter-spacing:.05em; margin-top:12px; }
+  .report dd { margin:2px 0 0; font-size:14px; }
+  .report .tag { font-size:11px; color:var(--ink3); padding:10px 18px; border-top:1px dashed var(--line); }
+
+  /* sections */
+  section { padding:76px 0; }
+  section.alt { background:#fff; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+  .kicker { font-size:13px; font-weight:700; color:var(--brand-dk); text-transform:uppercase; letter-spacing:.08em; }
+  h2 { font-size:32px; letter-spacing:-.01em; margin:6px 0 10px; }
+  .sub { color:var(--ink2); margin:0 0 36px; max-width:680px; }
+
+  .flow { display:grid; grid-template-columns:repeat(5,1fr); gap:14px; counter-reset:f; }
+  .flow div { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:20px; box-shadow:var(--shadow); counter-increment:f; }
+  .flow div::before { content:counter(f); display:flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:8px; background:var(--brand-bg); color:var(--brand-dk); font-weight:700; font-size:14px; margin-bottom:12px; }
+  .flow h3 { margin:0 0 6px; font-size:16px; }
+  .flow p { margin:0; color:var(--ink2); font-size:14px; }
+
+  .features { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; }
+  .feature { padding:24px; border-radius:var(--radius); border:1px solid var(--line); background:var(--soft); }
+  .feature h3 { margin:0 0 6px; font-size:17px; }
+  .feature p { margin:0; color:var(--ink2); font-size:15px; }
+
+  /* downloads */
+  .dl { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden; }
+  .dl-row { display:grid; grid-template-columns:150px 1fr auto; gap:20px; align-items:center; padding:20px 24px; border-top:1px solid var(--line); }
+  .dl-row:first-child { border-top:0; }
+  .dl-row.latest { background:linear-gradient(90deg, #f3fbf3, #fff 60%); }
+  .ver { font-weight:700; font-size:20px; }
+  .ver small { display:block; font-weight:600; font-size:12px; color:var(--ink3); }
+  .badge { display:inline-block; font-size:11px; font-weight:700; color:#fff; background:var(--brand-dk); padding:2px 8px; border-radius:999px; margin-left:6px; vertical-align:middle; }
+  .file { font-size:14px; color:var(--ink2); min-width:0; }
+  .file b { color:var(--ink); font-weight:600; word-break:break-all; }
+  .sha { display:block; margin-top:4px; font:12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color:var(--ink3); word-break:break-all; }
+  .file details { margin-top:8px; }
+  .file summary { cursor:pointer; font-size:13px; color:var(--blue); }
+  .file pre { white-space:pre-wrap; font:13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background:var(--soft); border:1px solid var(--line); border-radius:8px; padding:12px; margin:8px 0 0; color:var(--ink2); }
+  .dl .btn { padding:10px 16px; font-size:14px; }
+  .verify { margin-top:18px; font-size:14px; color:var(--ink2); }
+
+  ol.steps { list-style:none; counter-reset:s; padding:0; margin:0; display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  ol.steps li { counter-increment:s; background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:18px 18px 18px 64px; position:relative; }
+  ol.steps li::before { content:counter(s); position:absolute; left:18px; top:18px; width:30px; height:30px; border-radius:50%; background:var(--ink); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; }
+  ol.steps b { display:block; margin-bottom:2px; }
+  ol.steps span { color:var(--ink2); font-size:14px; }
+
+  table { width:100%; border-collapse:separate; border-spacing:0; background:var(--card); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; font-size:15px; box-shadow:var(--shadow); }
+  th, td { text-align:left; padding:14px 18px; border-top:1px solid var(--line); vertical-align:top; }
+  tr:first-child th { border-top:0; background:#fbfcfd; color:var(--ink3); font-size:13px; text-transform:uppercase; letter-spacing:.04em; }
+  .note { margin-top:22px; padding:14px 18px; border-radius:10px; background:var(--amber-bg); border:1px solid #fed7aa; color:var(--amber); font-size:14px; }
+
+  footer { padding:32px 0; color:var(--ink3); font-size:14px; border-top:1px solid var(--line); background:#fff; }
+  footer .wrap { display:flex; gap:16px; align-items:center; }
+  footer .wrap span:last-child { margin-left:auto; }
+
+  .dl-btns { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+  .dl-title { font-size:18px; margin:34px 0 12px; display:flex; align-items:baseline; gap:10px; }
+  .dl-title:first-of-type { margin-top:0; }
+  .dl-title span { font-size:14px; font-weight:400; color:var(--ink2); }
+  .arch { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-bottom:34px; }
+  .tabs { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden; }
+  .tabs input { display:none; }
+  .tabs .heads { display:flex; flex-wrap:wrap; border-bottom:1px solid var(--line); background:#fbfcfd; }
+  .tabs .heads label { padding:14px 20px; cursor:pointer; font-weight:600; font-size:14px; color:var(--ink2); border-bottom:2px solid transparent; }
+  .tabs .heads label:hover { color:var(--ink); }
+  .tabs .pane { display:none; padding:22px 24px; }
+  .tabs .pane p { margin:0 0 10px; color:var(--ink2); }
+  .tabs .pane pre { margin:0 0 12px; background:#0f1720; color:#e6edf3; border-radius:10px; padding:14px 16px; font:13px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-x:auto; }
+  #t-docker:checked ~ .heads [for=t-docker], #t-linux:checked ~ .heads [for=t-linux], #t-windows:checked ~ .heads [for=t-windows],
+  #t-aws:checked ~ .heads [for=t-aws], #t-azure:checked ~ .heads [for=t-azure], #t-k8s:checked ~ .heads [for=t-k8s] { color:var(--brand-dk); border-bottom-color:var(--brand-dk); background:#fff; }
+  #t-docker:checked ~ .p-docker, #t-linux:checked ~ .p-linux, #t-windows:checked ~ .p-windows,
+  #t-aws:checked ~ .p-aws, #t-azure:checked ~ .p-azure, #t-k8s:checked ~ .p-k8s { display:block; }
+  .shots { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:34px; }
+  .shots figure { margin:0; background:var(--card); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow); }
+  .shots figure.wide { grid-column:1 / -1; }
+  .shots img { display:block; width:100%; height:auto; border-bottom:1px solid var(--line); }
+  .shots figcaption { padding:10px 14px; font-size:13px; color:var(--ink2); }
+
+  @media (max-width:900px) {
+    .arch, .shots { grid-template-columns:1fr; }
+    .hero .wrap, .features, ol.steps { grid-template-columns:1fr; }
+    .flow { grid-template-columns:1fr 1fr; }
+    .bar nav a:not(.cta) { display:none; }
+    .dl-row { grid-template-columns:1fr; }
+    h1 { font-size:36px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="appIcon_2x.png" alt="">Ops Agent AI</a>
+    <nav>
+      <a href="#fonctionnement">Fonctionnement</a>
+      <a href="#moteur">Moteur autonome</a>
+      <a href="#servicenow">ServiceNow</a>
+      <a href="#installation">Installation</a>
+      <a href="#prerequis">Prérequis</a>
+      <a class="cta" href="#telechargements">Télécharger</a>
+    </nav>
+  </div>
+</div>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow">Add-on Splunk · version {{VERSION}}</span>
+      <h1>Chaque alerte Splunk arrive <em>déjà investiguée</em></h1>
+      <p class="lead">Dès qu'une alerte se déclenche, l'agent fouille les logs Splunk, les métriques et détecteurs Splunk Observability et les changements de configuration. Il envoie ensuite la cause probable, les preuves et les actions à mener sur Teams, par e-mail et dans ServiceNow.</p>
+      <a class="btn primary" href="{{PACKAGE}}" download>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg>
+        Télécharger {{VERSION}} (.tgz)
+      </a>
+      <a class="btn ghost" href="#moteur">Moteur + interface (AWS, Azure, Linux…)</a>
+      <div class="meta">Build {{BUILD}} · commit {{COMMIT}} · publié le {{DATE}} · AppInspect cloud : <a href="appinspect.json">rapport</a></div>
+    </div>
+    <div class="report">
+      <div class="head"><i class="dot"></i><b>Missing Data Detection</b><span>confiance 82 % · vérifié</span></div>
+      <dl>
+        <dt>Cause probable</dt><dd>Le sourcetype app/json n'envoie plus rien depuis 03:10 ; le reste de l'index est normal.</dd>
+        <dt>Preuves</dt><dd>[E3] dernier événement il y a 6 h, contre 1 200/h d'habitude · [E2] aucun changement de configuration</dd>
+        <dt>Actions</dt><dd>Vérifier le forwarder de l'hôte source et l'input HEC.</dd>
+        <dt>ServiceNow</dt><dd>✅ événement enrichi</dd>
+      </dl>
+      <div class="tag">Exemple de compte rendu</div>
+    </div>
+  </div>
+</header>
+
+<section id="fonctionnement">
+  <div class="wrap">
+    <div class="kicker">Fonctionnement</div>
+    <h2>Une action d'alerte, rien de plus</h2>
+    <p class="sub">On l'ajoute à une alerte existante et on choisit seulement où recevoir le compte rendu.</p>
+    <div class="flow">
+      <div><h3>Alerte</h3><p>Une alerte Splunk avec une action Ops Agent AI se déclenche.</p></div>
+      <div><h3>Pré-contrôles</h3><p>Revue du SPL, rejeu d'hier et d'il y a 7 jours, volumes, config, O11y.</p></div>
+      <div><h3>Investigation</h3><p>Modèle par défaut de Splunk AI Toolkit, recherches en lecture seule.</p></div>
+      <div><h3>Preuves</h3><p>Chaque conclusion cite ses preuves ; la confiance dépend de ce qui est vérifié.</p></div>
+      <div><h3>Envoi</h3><p>Teams, e-mail, Slack, Google Chat, webhook et ServiceNow.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <div class="kicker">Zéro configuration</div>
+    <h2>Fonctionne dès l'installation</h2>
+    <p class="sub">Aucun paramètre à remplir dans l'add-on pour démarrer.</p>
+    <div class="features">
+      <div class="feature"><h3>Modèle IA</h3><p>Le modèle par défaut de Splunk AI Toolkit. Bedrock, Azure OpenAI ou autre restent possibles côté admin.</p></div>
+      <div class="feature"><h3>Observability</h3><p>L'add-on Splunk Infrastructure Monitoring est détecté seul : métriques et détecteurs entrent dans l'enquête.</p></div>
+      <div class="feature"><h3>Droits</h3><p>Les recherches tournent avec les droits du propriétaire de l'alerte : chacun ne voit que ses données.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="moteur">
+  <div class="wrap">
+    <div class="kicker">Moteur autonome</div>
+    <h2>Le même agent, sur votre serveur, avec une interface</h2>
+    <p class="sub">Le moteur de l'add-on existe aussi en service autonome, avec une interface web. Vous le déployez où vous voulez, puis vous y branchez Splunk par un simple webhook.</p>
+    <div class="arch">
+      <div class="feature"><h3>Paramétrable</h3><p>URL et token Splunk, modèle IA (Splunk AI Toolkit, Anthropic, Azure OpenAI / compatible OpenAI, Bedrock), destinations, proxy, limites : tout se règle dans la page Paramètres ou par variables d'environnement.</p></div>
+      <div class="feature"><h3>Branché à Splunk</h3><p>Ajoutez l'action <b>Webhook</b> de Splunk (le serveur mène l'investigation) ou <b>Ops Agent AI → Webhook</b> de l'add-on (le rapport s'affiche dans l'interface).</p></div>
+      <div class="feature"><h3>Chacun ses alertes</h3><p>Connexion avec son token ou son compte Splunk : chaque utilisateur ne voit que les alertes que son compte Splunk peut lire.</p></div>
+    </div>
+
+    <div class="tabs">
+      <input type="radio" name="plat" id="t-docker" checked><input type="radio" name="plat" id="t-linux"><input type="radio" name="plat" id="t-windows">
+      <input type="radio" name="plat" id="t-aws"><input type="radio" name="plat" id="t-azure"><input type="radio" name="plat" id="t-k8s">
+      <div class="heads"><label for="t-docker">Docker</label><label for="t-linux">Linux</label><label for="t-windows">Windows</label><label for="t-aws">AWS</label><label for="t-azure">Azure</label><label for="t-k8s">Kubernetes</label></div>
+      <div class="pane p-docker"><p>Toute machine avec Docker.</p>
+<pre>tar -xzf {{SERVER_TGZ}} && cd ops-agent-ai-server-{{VERSION}}
+cp .env.example .env        # renseigner OPSAGENT_SPLUNK_URL
+docker compose up -d        # interface sur http://&lt;machine&gt;:8080</pre></div>
+      <div class="pane p-linux"><p>RHEL, Amazon Linux, Ubuntu, Debian. Python 3.9+ suffit : toutes les bibliothèques sont dans le paquet.</p>
+<pre>tar -xzf {{SERVER_TGZ}} && cd ops-agent-ai-server-{{VERSION}}
+sudo ./deploy/linux/install.sh          # service systemd « opsagent »
+sudo vi /etc/opsagent/opsagent.env      # OPSAGENT_SPLUNK_URL
+sudo systemctl restart opsagent</pre></div>
+      <div class="pane p-windows"><p>Windows Server avec Python 3.9+ installé pour tous les utilisateurs.</p>
+<pre>Expand-Archive {{SERVER_ZIP}} ; cd ops-agent-ai-server-{{VERSION}}
+.\deploy\windows\install.ps1          # PowerShell administrateur, tâche « OpsAgentAI » au démarrage
+notepad C:\ProgramData\OpsAgentAI\opsagent.env
+Restart-ScheduledTask OpsAgentAI</pre></div>
+      <div class="pane p-aws"><p>EC2, ECS Fargate ou EKS. Les secrets vont dans Secrets Manager, les données sur EFS.</p>
+<pre># EC2 : deploy/aws/ec2-user-data.sh en user data (paquet dans S3)
+# ECS Fargate : image dans ECR puis
+docker build -t &lt;compte&gt;.dkr.ecr.&lt;region&gt;.amazonaws.com/ops-agent-ai-server:{{VERSION}} . && docker push ...
+aws ecs register-task-definition --cli-input-json file://deploy/aws/ecs-task-definition.json
+# EKS : voir l'onglet Kubernetes</pre></div>
+      <div class="pane p-azure"><p>Azure Container Apps : l'image est construite dans Azure Container Registry.</p>
+<pre>az login
+SPLUNK_URL=https://&lt;stack&gt;.splunkcloud.com:8089 SPLUNK_TOKEN=... INGEST_TOKEN=$(openssl rand -hex 32) \
+  ./deploy/azure/deploy-container-apps.sh
+# AKS : voir l'onglet Kubernetes</pre></div>
+      <div class="pane p-k8s"><p>EKS, AKS ou tout cluster Kubernetes.</p>
+<pre>docker build -t &lt;registre&gt;/ops-agent-ai-server:{{VERSION}} . && docker push &lt;registre&gt;/ops-agent-ai-server:{{VERSION}}
+kubectl create namespace opsagent
+kubectl -n opsagent create secret generic opsagent-secrets \
+  --from-literal=OPSAGENT_SPLUNK_TOKEN=... --from-literal=OPSAGENT_INGEST_TOKEN=...
+kubectl apply -f deploy/kubernetes/opsagent.yaml    # image et URL Splunk à renseigner</pre></div>
+    </div>
+    <p class="verify">Ensuite, un administrateur Splunk se connecte avec son propre token et termine la configuration dans <b>Paramètres</b>. Dans l'alerte Splunk, il ajoute l'action Webhook avec l'URL <code>https://&lt;serveur&gt;/api/alerts?token=&lt;jeton d'entrée&gt;</code>. Détails : README du paquet.</p>
+
+    <div class="shots">
+      <figure><img src="interface-investigations.png" alt="Liste des investigations" loading="lazy"><figcaption>Investigations : uniquement les alertes que votre compte Splunk peut lire</figcaption></figure>
+      <figure><img src="interface-parametres.png" alt="Paramètres" loading="lazy"><figcaption>Paramètres : Splunk, modèle IA, destinations, proxy</figcaption></figure>
+      <figure class="wide"><img src="interface-detail.png" alt="Détail d'une investigation" loading="lazy"><figcaption>Détail d'une investigation : cause, preuves, actions, ServiceNow, envois</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="servicenow" class="alt">
+  <div class="wrap">
+    <div class="kicker">ServiceNow</div>
+    <h2>Le ticket contient déjà l'analyse</h2>
+    <p class="sub">Si l'alerte a une action Splunk Add-on for ServiceNow, l'investigation y est ajoutée automatiquement.</p>
+    <table>
+      <tr><th>Action ServiceNow de l'alerte</th><th>Ce que fait l'agent</th><th>Condition</th></tr>
+      <tr><td>Incident (<code>snow_incident</code>)</td><td>Ajoute le compte rendu aux commentaires du même incident (<code>snowincidentstream</code>)</td><td>L'alerte fixe un <code>correlation_id</code></td></tr>
+      <tr><td>Event (<code>snow_event</code>)</td><td>Renvoie le même événement avec le compte rendu dans la description (<code>snoweventstream</code>), 10 au plus</td><td><code>node</code>, <code>type</code>, <code>resource</code>, <code>severity</code> renseignés</td></tr>
+      <tr><td>Pas d'action Ops Agent AI</td><td>Rien : l'alerte n'est pas investiguée</td><td>—</td></tr>
+    </table>
+  </div>
+</section>
+
+<section id="telechargements">
+  <div class="wrap">
+    <div class="kicker">Téléchargements</div>
+    <h2>Télécharger</h2>
+    <p class="sub">Chaque version est construite et vérifiée par la CI (tests, AppInspect cloud pour l'add-on).</p>
+    <h3 class="dl-title">Add-on Splunk <span>à installer sur Splunk Cloud ou Enterprise</span></h3>
+    <div class="dl">
+{{DOWNLOADS}}
+    </div>
+    <h3 class="dl-title">Moteur autonome + interface <span>Docker, Linux, Windows, AWS, Azure, Kubernetes : un seul paquet</span></h3>
+    <div class="dl">
+{{SERVER_DOWNLOADS}}
+    </div>
+    <p class="verify">Vérifier un fichier téléchargé : <code>sha256sum &lt;fichier&gt;</code> (Linux/macOS) ou <code>Get-FileHash &lt;fichier&gt;</code> (Windows), puis comparer avec l'empreinte affichée.</p>
+  </div>
+</section>
+
+<section id="installation" class="alt">
+  <div class="wrap">
+    <div class="kicker">Installation</div>
+    <h2>Premier test en 10 minutes</h2>
+    <p class="sub">Sur une stack de recette de préférence.</p>
+    <ol class="steps">
+      <li><b>Télécharger</b><span>Le <code>.tgz</code> de la dernière version, dans la section Téléchargements.</span></li>
+      <li><b>Installer</b><span>Apps › Gérer les apps › Installer une app depuis un fichier, puis redémarrer si demandé.</span></li>
+      <li><b>Vérifier Splunk AI Toolkit</b><span>Un modèle par défaut (Max Tokens ≥ 8000 conseillé) et la capacité <code>apply_ai_commander_command</code>.</span></li>
+      <li><b>Ajouter l'action</b><span>Modifier l'alerte › Actions de déclenchement › Ops Agent AI → Microsoft Teams ou → E-mail.</span></li>
+      <li><b>Déclencher</b><span>Au prochain déclenchement, le compte rendu arrive en 1 à 5 minutes.</span></li>
+      <li><b>Contrôler</b><span><code>index=main sourcetype=opsagent:investigation</code> pour les rapports, <code>sourcetype=opsagent:delivery</code> pour les erreurs d'envoi.</span></li>
+    </ol>
+  </div>
+</section>
+
+<section id="prerequis">
+  <div class="wrap">
+    <div class="kicker">Prérequis</div>
+    <h2>Ce qu'il faut sur la stack</h2>
+    <table>
+      <tr><th>Élément</th><th>Détail</th></tr>
+      <tr><td>Splunk</td><td>Splunk Cloud Platform ou Enterprise, Python 3.9 / 3.13</td></tr>
+      <tr><td>Splunk AI Toolkit</td><td>Modèle par défaut défini, capacité <code>apply_ai_commander_command</code></td></tr>
+      <tr><td>Observability (optionnel)</td><td>Splunk Infrastructure Monitoring Add-on configuré</td></tr>
+      <tr><td>ServiceNow (optionnel)</td><td>Splunk Add-on for ServiceNow et une action ServiceNow sur l'alerte</td></tr>
+    </table>
+    <p class="note">Aucun secret dans le dépôt ni dans le paquet : les URL de webhook et les destinataires restent dans la configuration de chaque alerte.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap"><span>Ops Agent AI Investigator for Splunk {{VERSION}}</span><span>Ali Zemour · <a href="README.txt">documentation</a></span></div>
+</footer>
+</body>
+</html>

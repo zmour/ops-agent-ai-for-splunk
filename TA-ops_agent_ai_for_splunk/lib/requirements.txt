@@ -1,0 +1,6 @@
+splunktaucclib
+splunk-sdk
+# solnlib 8 pulls grpcio (compiled binary, rejected by Splunk Cloud vetting): stay on the pure-Python 7.x line
+solnlib>=7,<8
+requests
+PySocks

@@ -1,0 +1,64 @@
+# Ops Agent AI: test the add-on and the server, package both, vet the add-on, publish the static site (GitLab Pages),
+# and install the add-on on a Splunk Cloud stack with the ACS API (manual job, docs/deploy-gitlab.md).
+
+stages: [test, package, vet, deploy]
+
+default:
+  image: python:3.9-slim   # Splunk Cloud runs the alert actions on Python 3.9
+
+variables:
+  APP: TA-ops_agent_ai_for_splunk
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+unit-tests:
+  stage: test
+  script:
+    - pip install -q pytest
+    - PYTHONPATH=$APP/bin:$APP/lib python -m pytest -q tests
+
+package:
+  stage: package
+  script:
+    - apt-get update -qq && apt-get install -y -qq zip > /dev/null
+    - bash scripts/build.sh
+    - bash scripts/build_server.sh
+  artifacts:
+    paths: [dist/*.tgz, dist/*.tar.gz, dist/*.zip]
+    expire_in: 90 days
+
+appinspect:
+  stage: vet
+  needs: [package]
+  script:
+    - apt-get update -qq && apt-get install -y -qq libmagic1 > /dev/null
+    - pip install -q splunk-appinspect
+    - splunk-appinspect inspect dist/TA-*.tgz --mode precert --included-tags cloud --output-file appinspect.json --data-format json
+    - python -c "import json,sys; s=json.load(open('appinspect.json'))['summary']; print(s); sys.exit(1 if s['error'] or s['failure'] else 0)"
+  artifacts:
+    when: always
+    paths: [appinspect.json]
+    expire_in: 90 days
+
+pages:
+  stage: deploy
+  needs: [package, appinspect]
+  script:
+    - python scripts/site.py
+  artifacts:
+    paths: [public]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+deploy-splunk-cloud:
+  stage: deploy
+  needs: [package, appinspect]
+  # Variables (Settings > CI/CD > Variables, masked + protected): SPLUNK_STACK, ACS_TOKEN,
+  # SPLUNKCOM_USERNAME, SPLUNKCOM_PASSWORD. Use a GitLab environment per stack (e.g. recette, production).
+  environment:
+    name: splunk-cloud/$SPLUNK_STACK
+  script:
+    - apt-get update -qq && apt-get install -y -qq curl > /dev/null
+    - bash scripts/deploy_acs.sh
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $SPLUNK_STACK
+      when: manual

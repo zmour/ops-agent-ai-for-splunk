@@ -1,0 +1,20 @@
+[Unit]
+Description=Ops Agent AI server (Splunk alert investigations)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=opsagent
+EnvironmentFile=/etc/opsagent/opsagent.env
+Environment=OPSAGENT_DATA=/var/lib/opsagent PYTHONUNBUFFERED=1
+ExecStart=@PYTHON@ /opt/opsagent/server/opsagent_server.py
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/opsagent
+
+[Install]
+WantedBy=multi-user.target

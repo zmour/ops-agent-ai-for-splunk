@@ -1,0 +1,13 @@
+# docker compose up -d   (from the server package folder: copy this file and .env.example there)
+services:
+  opsagent:
+    build: .
+    image: ops-agent-ai-server:latest
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    env_file: .env
+    volumes:
+      - opsagent-data:/data
+volumes:
+  opsagent-data:
