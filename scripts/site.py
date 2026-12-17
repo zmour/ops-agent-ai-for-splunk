@@ -1,5 +1,5 @@
-"""Static site for GitLab Pages: public/ = site + every package of the add-on and of the server (releases/, or the
-CI build in dist/), with size, SHA-256 and release notes, + AppInspect report + documentation + interface screenshots."""
+"""Static site for GitLab Pages: public/ = site + every package of the add-on (releases/, or the CI build
+in dist/), with size, SHA-256 and release notes, + AppInspect report + documentation + interface screenshots."""
 import hashlib
 import html
 import os
@@ -11,7 +11,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 APP = "TA-ops_agent_ai_for_splunk"
-SERVER = "ops-agent-ai-server"
 PUBLIC = ROOT / "public"
 
 
@@ -76,16 +75,15 @@ def main():
     version = (ROOT / APP / "VERSION").read_text().strip()
     build = re.search(r"^build = (\d+)", (ROOT / APP / "default/app.conf").read_text(), re.M).group(1)
     notes = release_notes((ROOT / APP / "README.txt").read_text())
-    addon, server = packages(APP, [".tgz"]), packages(SERVER, [".tar.gz", ".zip"])
+    addon = packages(APP, [".tgz"])
     assert version in addon, f"no add-on package for {version}: run scripts/build.sh first"
-    assert version in server, f"no server package for {version}: run scripts/build_server.sh first"
 
     shutil.rmtree(PUBLIC, ignore_errors=True)
     PUBLIC.mkdir()
     for f in (ROOT / APP / "README.txt", ROOT / APP / "static/appIcon_2x.png", ROOT / APP / "static/appLogo_2x.png",
               *sorted((ROOT / "site").glob("*.png"))):
         shutil.copy(f, PUBLIC)
-    for paths in [*addon.values(), *server.values()]:
+    for paths in addon.values():
         for p in paths:
             shutil.copy(p, PUBLIC)
     report = ROOT / "appinspect.json"
@@ -94,15 +92,13 @@ def main():
     page = (ROOT / "site/index.html").read_text()
     values = {
         "DOWNLOADS": "\n".join(row(v, p, notes.get(v, ""), v == version) for v, p in addon.items()),
-        "SERVER_DOWNLOADS": "\n".join(row(v, p, "", v == version) for v, p in server.items()),
         "VERSION": version, "BUILD": build, "PACKAGE": f"{APP}-{version}.tgz",
-        "SERVER_TGZ": f"{SERVER}-{version}.tar.gz", "SERVER_ZIP": f"{SERVER}-{version}.zip",
         "COMMIT": os.environ.get("CI_COMMIT_SHORT_SHA", "local"), "DATE": date.today().isoformat()}
     for key, value in values.items():
         page = page.replace("{{" + key + "}}", value)
     assert "{{" not in page, "unfilled placeholder in site/index.html"
     (PUBLIC / "index.html").write_text(page)
-    print(f"public/ ready: add-on {', '.join(addon)}; server {', '.join(server)}")
+    print(f"public/ ready: add-on {', '.join(addon)}")
 
 
 if __name__ == "__main__":

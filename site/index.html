@@ -144,7 +144,7 @@
     <a class="brand" href="#"><img src="appIcon_2x.png" alt="">Ops Agent AI</a>
     <nav>
       <a href="#fonctionnement">Fonctionnement</a>
-      <a href="#moteur">Moteur autonome</a>
+      <a href="https://github.com/zmour/ops-agent-ai-engine-for-splunk">Version serveur</a>
       <a href="#servicenow">ServiceNow</a>
       <a href="#installation">Installation</a>
       <a href="#prerequis">Prérequis</a>
@@ -163,7 +163,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg>
         Télécharger {{VERSION}} (.tgz)
       </a>
-      <a class="btn ghost" href="#moteur">Moteur + interface (AWS, Azure, Linux…)</a>
+      <a class="btn ghost" href="https://github.com/zmour/ops-agent-ai-engine-for-splunk">Version serveur (projet séparé)</a>
       <div class="meta">Build {{BUILD}} · commit {{COMMIT}} · publié le {{DATE}} · AppInspect cloud : <a href="appinspect.json">rapport</a></div>
     </div>
     <div class="report">
@@ -207,60 +207,11 @@
   </div>
 </section>
 
-<section id="moteur">
+<section id="serveur">
   <div class="wrap">
-    <div class="kicker">Moteur autonome</div>
+    <div class="kicker">Version serveur</div>
     <h2>Le même agent, sur votre serveur, avec une interface</h2>
-    <p class="sub">Le moteur de l'add-on existe aussi en service autonome, avec une interface web. Vous le déployez où vous voulez, puis vous y branchez Splunk par un simple webhook.</p>
-    <div class="arch">
-      <div class="feature"><h3>Paramétrable</h3><p>URL et token Splunk, modèle IA (Splunk AI Toolkit, Anthropic, Azure OpenAI / compatible OpenAI, Bedrock), destinations, proxy, limites : tout se règle dans la page Paramètres ou par variables d'environnement.</p></div>
-      <div class="feature"><h3>Branché à Splunk</h3><p>Ajoutez l'action <b>Webhook</b> de Splunk (le serveur mène l'investigation) ou <b>Ops Agent AI → Webhook</b> de l'add-on (le rapport s'affiche dans l'interface).</p></div>
-      <div class="feature"><h3>Chacun ses alertes</h3><p>Connexion avec son token ou son compte Splunk : chaque utilisateur ne voit que les alertes que son compte Splunk peut lire.</p></div>
-    </div>
-
-    <div class="tabs">
-      <input type="radio" name="plat" id="t-docker" checked><input type="radio" name="plat" id="t-linux"><input type="radio" name="plat" id="t-windows">
-      <input type="radio" name="plat" id="t-aws"><input type="radio" name="plat" id="t-azure"><input type="radio" name="plat" id="t-k8s">
-      <div class="heads"><label for="t-docker">Docker</label><label for="t-linux">Linux</label><label for="t-windows">Windows</label><label for="t-aws">AWS</label><label for="t-azure">Azure</label><label for="t-k8s">Kubernetes</label></div>
-      <div class="pane p-docker"><p>Toute machine avec Docker.</p>
-<pre>tar -xzf {{SERVER_TGZ}} && cd ops-agent-ai-server-{{VERSION}}
-cp .env.example .env        # renseigner OPSAGENT_SPLUNK_URL
-docker compose up -d        # interface sur http://&lt;machine&gt;:8080</pre></div>
-      <div class="pane p-linux"><p>RHEL, Amazon Linux, Ubuntu, Debian. Python 3.9+ suffit : toutes les bibliothèques sont dans le paquet.</p>
-<pre>tar -xzf {{SERVER_TGZ}} && cd ops-agent-ai-server-{{VERSION}}
-sudo ./deploy/linux/install.sh          # service systemd « opsagent »
-sudo vi /etc/opsagent/opsagent.env      # OPSAGENT_SPLUNK_URL
-sudo systemctl restart opsagent</pre></div>
-      <div class="pane p-windows"><p>Windows Server avec Python 3.9+ installé pour tous les utilisateurs.</p>
-<pre>Expand-Archive {{SERVER_ZIP}} ; cd ops-agent-ai-server-{{VERSION}}
-.\deploy\windows\install.ps1          # PowerShell administrateur, tâche « OpsAgentAI » au démarrage
-notepad C:\ProgramData\OpsAgentAI\opsagent.env
-Restart-ScheduledTask OpsAgentAI</pre></div>
-      <div class="pane p-aws"><p>EC2, ECS Fargate ou EKS. Les secrets vont dans Secrets Manager, les données sur EFS.</p>
-<pre># EC2 : deploy/aws/ec2-user-data.sh en user data (paquet dans S3)
-# ECS Fargate : image dans ECR puis
-docker build -t &lt;compte&gt;.dkr.ecr.&lt;region&gt;.amazonaws.com/ops-agent-ai-server:{{VERSION}} . && docker push ...
-aws ecs register-task-definition --cli-input-json file://deploy/aws/ecs-task-definition.json
-# EKS : voir l'onglet Kubernetes</pre></div>
-      <div class="pane p-azure"><p>Azure Container Apps : l'image est construite dans Azure Container Registry.</p>
-<pre>az login
-SPLUNK_URL=https://&lt;stack&gt;.splunkcloud.com:8089 SPLUNK_TOKEN=... INGEST_TOKEN=$(openssl rand -hex 32) \
-  ./deploy/azure/deploy-container-apps.sh
-# AKS : voir l'onglet Kubernetes</pre></div>
-      <div class="pane p-k8s"><p>EKS, AKS ou tout cluster Kubernetes.</p>
-<pre>docker build -t &lt;registre&gt;/ops-agent-ai-server:{{VERSION}} . && docker push &lt;registre&gt;/ops-agent-ai-server:{{VERSION}}
-kubectl create namespace opsagent
-kubectl -n opsagent create secret generic opsagent-secrets \
-  --from-literal=OPSAGENT_SPLUNK_TOKEN=... --from-literal=OPSAGENT_INGEST_TOKEN=...
-kubectl apply -f deploy/kubernetes/opsagent.yaml    # image et URL Splunk à renseigner</pre></div>
-    </div>
-    <p class="verify">Ensuite, un administrateur Splunk se connecte avec son propre token et termine la configuration dans <b>Paramètres</b>. Dans l'alerte Splunk, il ajoute l'action Webhook avec l'URL <code>https://&lt;serveur&gt;/api/alerts?token=&lt;jeton d'entrée&gt;</code>. Détails : README du paquet.</p>
-
-    <div class="shots">
-      <figure><img src="interface-investigations.png" alt="Liste des investigations" loading="lazy"><figcaption>Investigations : uniquement les alertes que votre compte Splunk peut lire</figcaption></figure>
-      <figure><img src="interface-parametres.png" alt="Paramètres" loading="lazy"><figcaption>Paramètres : Splunk, modèle IA, destinations, proxy</figcaption></figure>
-      <figure class="wide"><img src="interface-detail.png" alt="Détail d'une investigation" loading="lazy"><figcaption>Détail d'une investigation : cause, preuves, actions, ServiceNow, envois</figcaption></figure>
-    </div>
+    <p class="sub">Le moteur autonome (interface web, connexion Splunk, déploiement Docker, Linux, Windows, AWS, Azure, Kubernetes) est un projet séparé : <a href="https://github.com/zmour/ops-agent-ai-engine-for-splunk">github.com/zmour/ops-agent-ai-engine-for-splunk</a>.</p>
   </div>
 </section>
 
@@ -286,10 +237,6 @@ kubectl apply -f deploy/kubernetes/opsagent.yaml    # image et URL Splunk à ren
     <h3 class="dl-title">Add-on Splunk <span>à installer sur Splunk Cloud ou Enterprise</span></h3>
     <div class="dl">
 {{DOWNLOADS}}
-    </div>
-    <h3 class="dl-title">Moteur autonome + interface <span>Docker, Linux, Windows, AWS, Azure, Kubernetes : un seul paquet</span></h3>
-    <div class="dl">
-{{SERVER_DOWNLOADS}}
     </div>
     <p class="verify">Vérifier un fichier téléchargé : <code>sha256sum &lt;fichier&gt;</code> (Linux/macOS) ou <code>Get-FileHash &lt;fichier&gt;</code> (Windows), puis comparer avec l'empreinte affichée.</p>
   </div>

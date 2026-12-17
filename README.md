@@ -5,13 +5,17 @@ replays it against yesterday and last week, reads Splunk logs, Splunk Observabil
 recent configuration changes, then sends the probable cause, the evidence and the next steps to Microsoft Teams,
 e-mail, Slack, Google Chat, a webhook and ServiceNow.
 
-Two ways to run the same engine:
+This repository is the **Splunk add-on** `TA-ops_agent_ai_for_splunk`: alert actions inside Splunk Cloud Platform
+or Splunk Enterprise, nothing to configure.
 
-| | What | Docs |
-|---|---|---|
-| **Splunk add-on** | `TA-ops_agent_ai_for_splunk`: alert actions inside Splunk Cloud Platform or Splunk Enterprise, nothing to configure | [docs/add-on.md](docs/add-on.md) |
-| **Engine (standalone server)** | the engine as a service with a web interface (Splunk sign-in, per-user visibility, settings), on Docker, Linux, Windows, AWS, Azure or Kubernetes | [server/README.md](server/README.md) |
-| **GitLab CI** | tests, packages, AppInspect, GitLab Pages site, and installation on a Splunk Cloud stack through the ACS API | [docs/deploy-gitlab.md](docs/deploy-gitlab.md) |
+| | Docs |
+|---|---|
+| **Add-on** | [docs/add-on.md](docs/add-on.md) |
+| **GitLab CI**: tests, package, AppInspect, GitLab Pages site, installation on Splunk Cloud through the ACS API | [docs/deploy-gitlab.md](docs/deploy-gitlab.md) |
+
+**Server version**: the same engine as a standalone service with a web interface (Splunk sign-in, per-user
+visibility, settings), on Docker, Linux, Windows, AWS, Azure or Kubernetes, is a separate project:
+[ops-agent-ai-engine-for-splunk](https://github.com/zmour/ops-agent-ai-engine-for-splunk).
 
 ## Highlights
 
@@ -25,20 +29,16 @@ Two ways to run the same engine:
 
 ## Download
 
-Packages are in [`releases/`](releases) and on the project site (GitLab Pages):
-
-- `TA-ops_agent_ai_for_splunk-<version>.tgz`: the Splunk add-on;
-- `ops-agent-ai-server-<version>.tar.gz` / `.zip`: the engine with its deployment files.
+The add-on package `TA-ops_agent_ai_for_splunk-<version>.tgz` is in [`releases/`](releases) and on the project
+site (GitLab Pages). Server packages are in the [engine project](https://github.com/zmour/ops-agent-ai-engine-for-splunk/tree/main/releases).
 
 ## Repository layout
 
 | Path | What |
 |---|---|
 | `TA-ops_agent_ai_for_splunk/` | the add-on (UCC). Engine: `bin/opsagent_ai_core.py`; alert entry point: `bin/opsagent_ai_action.py` |
-| `server/` | the standalone engine: `opsagent_server.py` (API + web interface), `Dockerfile`, `deploy/` per platform |
-| `tests/` | unit tests of the engine and the server (fake Splunk and scripted model, no network) |
+| `tests/` | unit tests of the engine (fake Splunk and scripted model, no network) |
 | `scripts/build.sh` | builds the add-on package in `dist/` |
-| `scripts/build_server.sh` | builds the engine packages in `dist/` |
 | `scripts/deploy_acs.sh` | AppInspect validation and installation on Splunk Cloud with ACS |
 | `scripts/site.py` | builds the GitLab Pages site (`public/`) |
 | `site/` | the site page and interface screenshots |
@@ -48,7 +48,7 @@ Packages are in [`releases/`](releases) and on the project site (GitLab Pages):
 
 ```bash
 PYTHONPATH=TA-ops_agent_ai_for_splunk/bin:TA-ops_agent_ai_for_splunk/lib python3 -m pytest -q tests
-bash scripts/build.sh && bash scripts/build_server.sh
+bash scripts/build.sh
 python3 scripts/site.py
 splunk-appinspect inspect dist/TA-*.tgz --mode precert --included-tags cloud
 ```
@@ -56,8 +56,7 @@ splunk-appinspect inspect dist/TA-*.tgz --mode precert --included-tags cloud
 ## Security
 
 No secret is stored in this repository: webhook URLs and recipients live in each alert's configuration, model
-keys are stored encrypted in Splunk, and the engine keeps its tokens in its own data folder (mode 600) or in
-environment variables.
+keys are stored encrypted in Splunk.
 
 ## License
 

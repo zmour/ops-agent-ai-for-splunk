@@ -4,8 +4,8 @@ The repository is ready for GitLab (`.gitlab-ci.yml`). Push it to a GitLab proje
 
 | Stage | Job | What it does |
 |---|---|---|
-| test | `unit-tests` | engine and server tests (no network, fake Splunk and scripted model) |
-| package | `package` | `dist/TA-ops_agent_ai_for_splunk-<version>.tgz` (add-on) and `dist/ops-agent-ai-server-<version>.tar.gz` / `.zip` (engine) |
+| test | `unit-tests` | engine tests (no network, fake Splunk and scripted model) |
+| package | `package` | `dist/TA-ops_agent_ai_for_splunk-<version>.tgz` (add-on) |
 | vet | `appinspect` | Splunk AppInspect, cloud tags; fails on any error or failure |
 | deploy | `pages` | static site with downloads (GitLab Pages), default branch only |
 | deploy | `deploy-splunk-cloud` | **manual**: installs or upgrades the add-on on a Splunk Cloud stack with the ACS API |
@@ -41,11 +41,8 @@ file, or the deployer for a search head cluster).
 
 ## Engine (standalone server)
 
-The `package` job also builds the engine package. Deployment targets (Docker, Linux, Windows, AWS, Azure,
-Kubernetes) are in [`server/README.md`](../server/README.md). To deploy the engine from GitLab, add a job
-that builds the image (`docker build -t $CI_REGISTRY_IMAGE/server:$CI_COMMIT_SHORT_SHA dist/ops-agent-ai-server-*`)
-and applies `deploy/kubernetes/opsagent.yaml` or registers `deploy/aws/ecs-task-definition.json` with your
-cloud credentials.
+The standalone engine (web interface, Docker, Linux, Windows, AWS, Azure, Kubernetes) is a separate project,
+with its own pipeline and container image: [ops-agent-ai-engine-for-splunk](https://github.com/zmour/ops-agent-ai-engine-for-splunk).
 
 ## Releases
 

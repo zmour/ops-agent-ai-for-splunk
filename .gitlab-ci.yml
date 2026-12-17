@@ -1,10 +1,10 @@
-# Ops Agent AI: test the add-on and the server, package both, vet the add-on, publish the static site (GitLab Pages),
+# Ops Agent AI add-on: test, package and vet the add-on, publish the static site (GitLab Pages),
 # and install the add-on on a Splunk Cloud stack with the ACS API (manual job, docs/deploy-gitlab.md).
 
 stages: [test, package, vet, deploy]
 
 default:
-  image: python:3.9-slim   # Splunk Cloud runs the alert actions on Python 3.9
+  image: python:3.12-slim   # the bundled requests 2.34 needs Python 3.10+
 
 variables:
   APP: TA-ops_agent_ai_for_splunk
@@ -14,16 +14,14 @@ unit-tests:
   stage: test
   script:
     - pip install -q pytest
-    - PYTHONPATH=$APP/bin:$APP/lib python -m pytest -q tests
+    - PYTHONPATH=$APP/bin:$APP/lib python -m pytest -q tests/test_core.py
 
 package:
   stage: package
   script:
-    - apt-get update -qq && apt-get install -y -qq zip > /dev/null
     - bash scripts/build.sh
-    - bash scripts/build_server.sh
   artifacts:
-    paths: [dist/*.tgz, dist/*.tar.gz, dist/*.zip]
+    paths: [dist/*.tgz]
     expire_in: 90 days
 
 appinspect:
